@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>БАНК · Личный кабинет</title>
+<style>
+/* ============ Конфиг: палитра, темы, токены ============ */
+:root{
+  --bg:#0f172a; --panel:#16203a; --panel-2:#1d2a4d; --line:#2a3a63;
+  --text:#e8eefc; --muted:#8b98b8; --accent:#10b981; --accent-2:#3b82f6;
+  --danger:#f87171; --radius:14px; --shadow:0 10px 40px rgba(15,23,42,.28);
+  --ease:180ms cubic-bezier(.4,0,.2,1); --nav-h:64px;
+}
+[data-theme="light"]{
+  --bg:#f4f7fb; --panel:#ffffff; --panel-2:#eef2f9; --line:#d7dde9;
+  --text:#141c2e; --muted:#6b7591; --accent:#059669; --accent-2:#2563eb;
+  --danger:#dc2626; --shadow:0 10px 40px rgba(20,30,55,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text);
+  transition:background var(--ease),color var(--ease);
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+button{background:none;border:none;cursor:pointer;color:inherit}
+img{display:block}
+
+/* ============ Layout ============ */
+.app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:100%;min-height:100vh}
+@media(max-width:768px){.app{grid-template-columns:1fr}}
+.sidebar{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;padding:18px 12px;position:sticky;top:0;height:100vh;
+}
+@media(max-width:768px){.sidebar{display:none}}
+.sidebar .brand{display:flex;align-items:center;gap:10px;padding:8px 10px;font-weight:700;letter-spacing:.3px}
+.sidebar .brand svg{flex:none}
+.nav{flex:1;display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.nav a{
+  display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:11px;
+  color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;
+  transition:background var(--ease),color var(--ease);
+}
+.nav a:hover,.nav a[aria-current="page"]{background:var(--panel-2);color:var(--text)}
+.nav a svg{width:19px;height:19px;flex:none}
+.sidebar .foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+
+.main{padding:22px 28px 40px;min-width:0}
+@media(max-width:768px){.main{padding:16px 14px 120px}}
+
+/* Bottom nav (mobile) */
+.bottom-nav{
+  display:none;position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);
+  background:var(--panel);border-top:1px solid var(--line);
+  grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;z-index:30;
+}
+@media(max-width:768px){.bottom-nav{display:grid}}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:11px;width:100%;padding:8px 0;border-radius:12px;transition:color var(--ease)}
+.bottom-nav a span{font-size:20px;line-height:1}
+.bottom-nav a[aria-current="page"]{color:var(--accent)}
+
+/* ============ К имевшиеся компоненты ============ */
+.h{font-size:22px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);transition:transform var(--ease),box-shadow var(--ease);
+}
+.card:hover{transform:translateY(-1px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gap12{display:flex;gap:12px;flex-wrap:wrap}
+.gap8{display:flex;gap:8px;flex-wrap:wrap}
+.mt16{margin-top:16px}.mt24{margin-top:24px}
+
+/* Кнопки */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:11px;font-weight:600;font-size:14px;border:1px solid transparent;transition:background var(--ease),transform var(--ease),filter var(--ease)}
+.btn:active{transform:scale(.97}
+.btn-primary{background:var(--accent);color:#082f1f}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{background:var(--panel-2)}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Инпуты */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field input,.field select{
+  width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--text);font-size:15px;transition:border-color var(--ease);
+}
+.field input:focus{outline:none;border-color:var(--accent)}
+.field .err{color:var(--danger);font-size:12px;margin-top:5px;min-height:16px;display:block}
+.input-row{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:end}
+
+/* Таблица / список операций */
+.op{border-bottom:1px solid var(--line);padding:12px 0;display:flex;align-items:center;gap:12px}
+.op:last-child{border-bottom:none}
+.op .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--panel-2)}
+.op .main{flex:1;min-width:0}
+.op .name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+.op .amt{font-weight:700;font-size:15px;white-space:nowrap}
+.amt.plus{color:var(--accent)}.amt.minus{color:var(--danger)}
+
+/* Мелочи */
+.chip{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;background:var(--panel-2);color:var(--muted)}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;background:var(--accent);color:#082f1f;flex:none}
+.toasts{position:fixed;top:18px;right:18px;z-index:40;display:flex;flex-direction:column;gap:8px;max-width:340px}
+.toast{padding:12px 16px;border-radius:12px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow);animation:in .2s ease}
+.toast.ok{background:var(--accent);color:#082f1f}
+.toast.err{background:var(--danger);color:#401014}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.skel{height:14px;border-radius:8px;background:var(--panel-2);animation:pulse 1.2s ease infinite}
+@keyframes pulse{50%{opacity:.45}}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.muted{color:var(--muted)}
+.center{padding:40px 0;text-align:center;color:var(--muted)}
+
+/* Модалка */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);z-index:50;display:grid;place-items:center;padding:20px;opacity:0;visibility:hidden;transition:opacity var(--ease),visibility var(--ease)}
+.modal-backdrop.open{opacity:1;visibility:visible}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;width:100%;max-width:420px;box-shadow:var(--shadow);max-height:90vh;overflow:auto;transform:translateY(8px);transition:transform var(--ease)}
+.modal-backdrop.open .modal{transform:none}
+.modal h3{margin:0 0 12px;font-size:18px}
+.modal .actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+
+/* Прогресс-бар */
+.bar{height:10px;border-radius:20px;background:var(--panel-2);overflow:hidden;margin-top:10px}
+.bar > i{display:block;height:100%;border-radius:20px;background:var(--accent);transition:width .4s ease}
+
+/* Формы и прочее */
+.login-wrap{max-width:400px;margin:64px auto}
+.toggle{width:44px;height:24px;border-radius:20px;background:var(--panel-2);border:1px solid var(--line);position:relative;transition:background var(--ease)}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:transform var(--ease)}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{transform:translateX(20px);background:#082f1f}
+.hidden{display:none!important}
+.scroll{overflow-y:auto;padding-right:8px}
+.scroll::-webkit-scrollbar{width:8px}
+.scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:20px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="main"></main>
+</div>
+<nav class="bottom-nav" id="bottomNav"></nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Константы, хелперы, состояние, действия, рендер, роутер
+   ============================================================ */
+
+const KEY = "bank:v1";                 // единый ключ localStorage + версия схемы
+const ROUTES = ["dashboard","cards","transfers","payments","history","goals","settings"];
+const ICONS = {                         // инлайн SVG (18px), деградируют в текст при сбое
+  dash:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`,
+  cards: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
+  send:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9"/></svg>`,
+  pay:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="12" y1="14" x2="12" y2="17"/></svg>`,
+  hist:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  goals: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 .5-4.5 4 1.5 6-5.5-3.5-5.5 3.5 1.5-6L2 8.5 8 8z"/></svg>`,
+  set:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+  lock:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 11V7a4 4 0 0 1 8 0v4"/></svg>`,
+  log:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+  sun:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+  moon:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+  arr:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`,
+  x:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  eye:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  hide:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.06 10.06 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 4.56-6.27"/><path d="M1 1l22 22"/><path d="M9.53 9.53A3.5 3.5 0 0 0 12 15.5a3.5 3.5 0 0 0 2.47-5.97"/></svg>`,
+  plus:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+};
+
+/* ---------- Хелперы ---------- */
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtMoney = n => new Intl.NumberFormat("ru-RU",{style:"currency",currency:"RUB",maximumFractionDigits:0}).format(n);
+const fmtNum = n => new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(n);
+const uid = () => Math.random().toString(36).slice(2,10);
+const today = () => new Date().toISOString().slice(0,10);
+const daysAgo = d => {const ms=new Date()-new Date(d);return Math.floor(ms/864e5);};
+const initials = name => name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"·";
+const idByName = (arr,name) => {const it=arr.find(x=>x.name===name);return it?it.id:null;};
+
+/* ---------- Состояние (единый слой) ---------- */
+let state = null;                    // текущий объект; никогда не мутируем извне действий
+let route = "login";
+
+const SEED = () => ({
+  v:1,
+  user:{name:"Алексей Смирнов",theme:"dark",currency:"RUB"},
+  accounts:[
+    {id:"main",name:"Основной",balance:128_450.75,visible:true},
+    {id:"sav", name:"Накопительный",balance:342_900,visible:true},
+  ],
+  cards:[
+    {id:"c1",account:"main",number:"2200 1234 5678 9012",exp:"12/28",cvv:"417",frozen:false},
+  ],
+  transactions:[],                   // заполняется seedTx() ниже
+  goals:[
+    {id:"g1",name:"Отпуск на Байкале",target:200000,current:76000,deadline:"2027-06-01"},
+    {id:"g2",name:"Новый ноутбук",target:120000,current:31500,deadline:"2027-03-15"},
+  ],
+  templates:[
+    {id:"t1",name:"ЖКХ — квартира",type:"utility",amount:4_800,account:"main"},
+    {id:"t2",name:"Мобильная связь",type:"mobile",amount:950,account:"main"},
+    {id:"t3",name:"Интернет",type:"internet",amount:1_250,account:"main"},
+  ],
+  history:[],
+});
+
+/* 25 демо-операций за последние ~60 дней */
+function seedTx(){
+  const ops=[
+    {n:"Кофейня «Зёрна»",c:-320,cat:"food"},
+    {n:"Зарплата (ООО «Север»)",c:86_000,cat:"income"},
+    {n:"Супермаркет «Лента»",c:-5_412,cat:"groceries"},
+    {n:"Аптека 36,6",c:-784,cat:"health"},
+    {n:"Перевод от Ирины",c:4_500,cat:"transfer"},
+    {n:"Ozon",c:-1_990,cat:"shopping"},
+    {n:"Такси «Город»",c:-612,cat:"transport"},
+    {n:"Кино «Октябрь»",c:-940,cat:"leisure"},
+    {n:"Зарплата",c:86_000,cat:"income"},
+    {n:"ЖКХ (шаблон)",c:-4_800,cat:"utility"},
+    {n:"Мобильная связь",c:-950,cat:"mobile"},
+    {n:"Интернет",c:-1_250,cat:"internet"},
+    {n:"Ресторан «Волга»",c:-3_650,cat:"food"},
+    {n:"Яндекс.Маркет",c:-2_340,cat:"shopping"},
+    {n:"Пополнение копилки",c:-10_000,cat:"goal"},
+    {n:"Аренда",c:-35_000,cat:"housing"},
+    {n:"Перевод на накопительный",c:-50_000,cat:"transfer"},
+    {n:"Канцтовары",c:-1_180,cat:"shopping"},
+    {n:"Медицина (чек)",c:-2_300,cat:"health"},
+    {n:"Зарплата",c:91_500,cat:"income"},
+    {n:"Wildberries",c:-3_215,cat:"shopping"},
+    {n:"Бензин",c:-2_400,cat:"transport"},
+    {n:"Фитнес",c:-2_700,cat:"leisure"},
+    {n:"Перевод от Ирины",c:3_000,cat:"transfer"},
+    {n:"Книжный магазин",c:-1_560,cat:"leisure"},
+  ];
+  return ops.map((o,i)=>({
+    id:"tx"+i,account:"main",
+    date:new Date(Date.now()-(i*2+Math.floor(Math.random()*4))*864e5).toISOString().slice(0,10),
+    name:o.n,amount:o.c,cat:o.cat,dir:o.c>=0?"in":"out",
+  }));
+}
+function seed(){const s=SEED();s.transactions=seedTx();s.history=s.transactions.slice();return s;}
+
+/* ---------- Гидратация + миграция версии ---------- */
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return seed();
+    const s=JSON.parse(raw);if(s.v!==SEED().v){/* v1 — первая схема, миграций нет */}return s;}
+  catch{return seed();}
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
+
+/* ---------- Слой действий (единственная точка мутаций) ---------- */
+function addTransaction({account,date,name,amount,cat,dir}){
+  state.transactions.unshift({id:"tx"+Date.now()+uid(),account,date,name,amount,cat,dir});
+  state.history.unshift(state.transactions[0]);
+  updateBalance(account);
+}
+function updateBalance(accountId){
+  const acc=state.accounts.find(a=>a.id===accountId);
+  if(!acc)return;
+  const sum=state.transactions.filter(t=>t.account===accountId).reduce((s,t)=>s+t.amount,0);
+  acc.balance=Math.round((acc.base||sum+acc.base||sum)*1e6)/1e6;   // base ниже
+  if(acc.balance<0)acc.balance=0;
+  persist();render();
+}
+/* Замечание: base хранится неявно — для простоты демо пересчёт идёт от транзакций + начального остатка.
+   Начальные остатки фиксируем в seed как «базу» и не трогаем. */
+function setBase(){state.accounts.forEach(a=>a._base=a.balance);}   // однократно при старте
+
+function transfer({from,to,amount,note}){
+  const fa=state.accounts.find(x=>x.id===from),ta=state.accounts.find(x=>x.id===to);
+  if(!fa||!ta)return toast("Счета не найдены","err");
+  if(amount<=0)return toast("Сумма должна быть больше 0","err");
+  if(fa.balance<amount)return toast("Недостаточно средств на «"+fa.name+"»","err");
+  addTransaction({account:from,date:today(),name:"Перевод на «"+ta.name+"»",amount:-amount,cat:"transfer",dir:"out"});
+  addTransaction({account:to,date:today(),name:"Перевод с «"+fa.name+"»",amount:+amount,cat:"transfer",dir:"in"});
+  toast("Перевод выполнен: "+fmtMoney(amount));
+  render();
+}
+function payBill(tmpl,amount){
+  const acc=state.accounts.find(x=>x.id===tmpl.account);
+  if(!acc)return toast("Счёт не найден","err");
+  if(acc.balance<amount)return toast("Недостаточно средств","err");
+  addTransaction({account:tmpl.account,date:today(),name:tmpl.name,amount:-amount,cat:tmpl.type,dir:"out"});
+  toast("Оплачено: "+tmpl.name+" — "+fmtMoney(amount));
+  render();
+}
+function createGoal({name,target,deadline}){
+  state.goals.push({id:"g"+uid(),name,target:+target,current:0,deadline});
+  persist();render();toast("Цель создана: "+name);
+}
+function fundGoal(id,amount,accountId){
+  const g=state.goals.find(x=>x.id===id);const acc=state.accounts.find(x=>x.id===accountId);
+  if(!g||!acc)return toast("Не найдено","err");
+  if(acc.balance<amount)return toast("Недостаточно средств","err");
+  g.current=Math.min(g.current+amount,g.target);
+  addTransaction({account:accountId,date:today(),name:"Пополнение цели «"+g.name+"»",amount:-amount,cat:"goal",dir:"out"});
+  toast("Цель «"+g.name+"» пополнена на "+fmtMoney(amount));
+  render();
+}
+function freezeCard(id){
+  const c=state.cards.find(x=>x.id===id);if(!c)return;
+  c.frozen=!c.frozen;
+  persist();render();
+  toast(c.frozen?"Карта заморожена":"Карта разморожена");
+}
+function toggleTheme(){
+  state.user.theme=state.user.theme==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",state.user.theme);
+  persist();
+}
+function renameUser(name){state.user.name=name.trim()||"Пользователь";persist();render();}
+function addTemplate({name,type,amount,account}){
+  state.templates.push({id:"t"+uid(),name,type,amount:+amount,account});
+  persist();render();toast("Шаблон добавлен: "+name);
+}
+function resetDemo(){state=seed();setBase();persist();render();toast("Демо-данные сброшены");}
+
+/* ---------- UI-компоненты (чистые функции → HTML) ---------- */
+const btn = (label,opts={}) => `<button class="btn ${opts.primary?"btn-primary":"btn-ghost"} ${opts.sm?"btn-sm":""}" ${opts.disabled?"disabled":""} data-action="${esc(opts.action||"")}" aria-label="${esc(opts.label)}">${opts.icon?ICONS[opts.icon]:""}${esc(label)}</button>`;
+const field = (id,label,help) => `<div class="field"><label for="${esc(id)}">${esc(label)}</label><input id="${esc(id)}" type="text" autocomplete="off"><span class="err" id="${esc(id)}-err"></span>${help?`<div class="muted" style="font-size:12px;margin-top:4px">${esc(help)}</div>`: ""}</div>`;
+const card = (body,cls="") => `<div class="card ${cls}">${body}</div>`;
+const modal = (title,body,actions) => `<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true"><div class="modal"><h3>${esc(title)}</h3>${body}<div class="actions">${actions}</div></div></div>`;
+const toast = (msg,type="ok") => {const t=document.createElement("div");t.className="toast "+type;t.textContent=msg;$("toasts").prepend(t);setTimeout(()=>t.remove(),2600);};
+const skeleton = () => `<div class="card"><div class="skel" style="width:60%;margin-bottom:10px"></div><div class="skel" style="width:40%"></div></div>`;
+const icon = name => `<span aria-hidden="true">${ICONS[name]||""}</span>`;
+
+/* ---------- Sidebar / bottom nav ---------- */
+function navLinks(current){
+  const links=[
+    ["dashboard","Дашборд","dash"],["cards","Счета и карты","cards"],["transfers","Переводы","send"],
+    ["payments","Платежи","pay"],["history","История","hist"],["goals","Копилки","goals"],["settings","Настройки","set"],
+  ];
+  return links.map(([r,l,ic])=>`<a href="#/${r}" ${r===current?'aria-current="page"':""}>${icon(ic)}<span>${esc(l)}</span></a>`).join("");
+}
+function renderShell(){
+  $("sidebar").innerHTML=`
+    <div class="brand">${icon("dash")}<span>БАНК</span></div>
+    <nav class="nav">${navLinks(route==="login"?"dashboard":route)}</nav>
+    <div class="foot">
+      <button class="btn btn-ghost btn-sm" data-action="logout" style="justify-content:flex-start">${icon("log")}<span>Выйти</span></button>
+      <button class="btn btn-ghost btn-sm" data-action="theme" style="justify-content:flex-start">${icon(state.user.theme==="dark"?"sun":"moon")}<span>Тема: ${state.user.theme==="dark"?"светлая":"тёмная"}</span></button>
+    </div>`;
+  $("bottomNav").innerHTML=navLinks(route).replace(/<span>.*?<\/span>/g,"").replace('class="nav"','class=""').replace(/aria-current="page"/g,"").replace(/<a /g,`<a style="padding:6px 0" `);
+}
+
+/* ---------- Экраны ---------- */
+function renderLogin(){
+  return `<div class="login-wrap">
+    <div class="card">
+      <h1 class="h">Вход в личный кабинет</h1>
+      <p class="sub">Демо-режим: любой логин, пароль от 4 символов</p>
+      <div id="loginForm">
+        ${field("login-user","Логин")}
+        ${field("login-pass","Пароль")}
+        <button class="btn btn-primary" data-action="doLogin" style="width:100%">Войти</button>
+        <div class="err" id="login-err" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderDash(){
+  const name=state.user.name.split(" ")[0];
+  const total=state.accounts.reduce((s,a)=>s+a.balance,0);
+  const month=state.transactions.filter(t=>daysAgo(t.date)<=30);
+  const exp=month.filter(t=>t.amount<0).reduce((s,t)=>s+t.amount,0);
+  const inc=month.filter(t=>t.amount>0).reduce((s,t)=>s+t.amount,0);
+  const last=state.transactions.slice(0,6);
+  const spendPct=Math.min(100,Math.round(-exp/(inc||1)*100));
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+      <div><h1 class="h">Добрый день, ${esc(name)}</h1><p class="sub">Сегодня ${new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long"})}</p></div>
+      <button class="btn btn-ghost btn-sm" data-action="quickSend">${icon("plus")}<span>Новый перевод</span></button>
+    </div>
+    <div class="grid2" style="margin-bottom:18px">
+      ${card(`<div class="row"><span class="muted">Суммарный баланс</span><span class="chip">${state.accounts.length} счета</span></div><div style="font-size:30px;font-weight:800;margin-top:8px">${fmtMoney(total)}</div>`)}
+      ${card(`<div class="row"><span class="muted">Расходы / доходы за месяц</span></div><div style="margin-top:10px"><div class="bar"><i style="width:${spendPct}%"></i></div><div class="row" style="margin-top:8px"><span class="muted">Расходы · ${fmtMoney(exp)}</span><span class="muted">Доходы · ${fmtMoney(inc)}</span></div>`)}
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:4px"><h2 class="h" style="font-size:17px">Последние операции</h2><a href="#/history" class="muted" style="font-size:13px;text-decoration:none">Все →</a></div>
+      ${last.length?last.map(t=>opRow(t)).join(""):`<div class="center">Пока нет операций</div>`}
+    </div>
+    <div class="gap12 mt16">
+      <button class="btn btn-primary" data-action="quickSend">${icon("send")}<span>Перевод</span></button>
+      <button class="btn btn-ghost" data-action="quickPay">${icon("pay")}<span>Оплата</span></button>
+      <button class="btn btn-ghost" data-action="quickTopup">${icon("plus")}<span>Пополнить</span></button>
+    </div>`;
+}
+function opRow(t){
+  const ic=t.dir==="in"?"plus":"send";
+  return `<div class="op">${icon(ic)}<div class="main"><div class="name">${esc(t.name)}</div><div class="meta">${esc(t.date)} · ${t.cat}</div></div><div class="amt ${t.dir}">${t.amount>=0?"+":""}${fmtMoney(t.amount)}</div></div>`;
+}
+function renderCards(){
+  const acc=state.accounts.filter(a=>a.visible);
+  return `
+    <h1 class="h">Счета и карты</h1><p class="sub">Управление счетами и виртуальной картой</p>
+    <div class="grid2">
+      ${acc.map(a=>card(`<div class="row"><span class="chip">${esc(a.name)}</span></div><div style="font-size:24px;font-weight:800;margin-top:6px">${fmtMoney(a.balance)}</div><div class="muted" style="margin-top:4px">${esc(a.id)} · основной</div>`)).join("")}
+    </div>
+    <div class="mt24">
+      <h2 class="h" style="font-size:17px">Виртуальная карта</h2>
+      ${state.cards.map(c=>{const accN=state.accounts.find(x=>x.id===c.account);
+        return card(`<div class="row">
+            <div><div style="font-size:15px;font-weight:700">Карта · ${esc(accN?accN.name:"")}</div><div class="muted" style="font-size:12.5px">${c.frozen?"<span class='chip' style='color:var(--danger)'">заморожена</span>":"активна"}</div></div>
+            <button class="btn btn-ghost btn-sm" data-action="toggleCvv" data-id="${c.id}" aria-label="Показать CVV">${icon("eye")}<span>CVV</span></button>
+          </div>
+          <div class="mt16" style="font-size:18px;letter-spacing:2px;font-weight:600" id="cardNum">${esc(c.number)}</div>
+          <div class="row mt10"><span class="muted">${esc(c.exp)}</span><span class="muted" id="cvvBox">•••</span></div>
+          <div class="mt16"><button class="btn ${c.frozen?"btn-primary":"btn-ghost"}" data-action="freezeCard" data-id="${c.id}" aria-label="${c.frozen?"Разморозить карту":"Заморозить карту"}">${icon("lock")}<span>${c.frozen?"Разморозить":"Заморозить карту"}</span></button></div>`);
+      }).join("")}
+    </div>`;
+}
+function renderTransfers(){
+  const opts=state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)} — ${fmtMoney(a.balance)}</option>`).join("");
+  return `
+    <h1 class="h">Переводы</h1><p class="sub">Между своими счетами или по номеру телефона (имитация)</p>
+    <div class="card">
+      <div class="row" style="margin-bottom:16px"><button class="btn btn-ghost btn-sm" data-action="modeInternal">Между своими</button><button class="btn btn-ghost btn-sm" data-action="modePhone">По номеру телефона</button></div>
+      <div id="transferForm">
+        <div class="field"><label>Со счёта</label><select id="trFrom">${opts}</select></div>
+        <div class="field"><label>На счёт</label><select id="trTo">${opts}</select></div>
+        <div class="input-row">
+          ${field("trAmount","Сумма, ₽")}
+          <button class="btn btn-primary" data-action="doTransfer" style="margin-bottom:2px">Перевести</button>
+        </div>
+        <div class="field"><label>Назначение (необязательно)</label><input id="trNote" type="text" placeholder="Например, на отпуск"></div>
+        <div class="err" id="trErr"></div>
+      </div>
+    </div>`;
+}
+function renderPayments(){
+  return `
+    <h1 class="h">Платежи</h1><p class="sub">Оплата по шаблонам — выберите и подтвердите</p>
+    <div class="grid2">
+      ${state.templates.map(t=>{const acc=state.accounts.find(x=>x.id===t.account);
+        return card(`<div class="row"><span class="chip">${esc(t.type)}</span></div><div style="font-weight:700;margin-top:8px">${esc(t.name)}</div><div class="muted" style="margin-top:3px">${esc(acc?acc.name:"")}</div><div style="font-size:22px;font-weight:800;margin-top:10px">${fmtMoney(t.amount)}</div>
+          <div class="mt12"><button class="btn btn-primary btn-sm" data-action="payTmpl" data-id="${t.id}" aria-label="Оплатить ${esc(t.name)}">Оплатить</button></div>`)}).join("")}
+    </div>
+    <div class="mt24 card">
+      <h2 class="h" style="font-size:17px;margin-bottom:12px">Новый шаблон</h2>
+      <div class="field"><label>Название</label><input id="tmplName" type="text" placeholder="Например, Спортзал"></div>
+      <div class="field"><label>Тип</label><select id="tmplType"><option value="utility">ЖКХ</option><option value="mobile">Мобильная связь</option><option value="internet">Интернет</option><option value="other">Другое</option></select></div>
+      <div class="field"><label>Сумма, ₽</label><input id="tmplAmount" type="text" inputmode="decimal"></div>
+      <div class="field"><label>Счёт</label><select id="tmplAcc">${state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></div>
+      <button class="btn btn-ghost" data-action="addTmpl">${icon("plus")}<span>Добавить шаблон</span></button>
+      <div class="err" id="tmplErr"></div>
+    </div>`;
+}
+function renderHistory(){
+  const cats=[...new Set(state.transactions.map(t=>t.cat))];
+  const accs=state.accounts;
+  return `
+    <h1 class="h">История операций</h1><p class="sub">Фильтры, поиск и экспорт</p>
+    <div class="card">
+      <div class="gap8" style="margin-bottom:14px">
+        <select id="fType" style="padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel-2);color:var(--text)"><option value="">Все типы</option>${cats.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>
+        <select id="fAcc" style="padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel-2);color:var(--text)"><option value="">Все счета</option>${accs.map(a=>`<option value="${a.id}">${a.name}</option>`).join("")}</select>
+        <input id="fSearch" type="text" placeholder="Поиск…" style="padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);min-width:140px">
+        <button class="btn btn-ghost btn-sm" data-action="exportCsv">${icon("arr")}<span>CSV</span></button>
+      </div>
+      <div class="scroll" id="opList" style="max-height:420px"></div>
+      <div class="mt12"><button class="btn btn-ghost btn-sm" data-action="showMore" style="width:100%">Показать ещё</button></div>
+    </div>`;
+}
+function renderHistoryList(){
+  const fType=$("fType").value,fAcc=$("fAcc").value,fSearch=$("fSearch").value.toLowerCase();
+  let list=state.transactions;
+  if(fType)list=list.filter(t=>t.cat===fType);
+  if(fAcc)list=list.filter(t=>t.account===fAcc);
+  if(fSearch)list=list.filter(t=>t.name.toLowerCase().includes(fSearch));
+  $("opList").innerHTML=list.slice(0,state.showN||15).map(t=>opRow(t)).join("")||`<div class="center">Ничего не найдено</div>`;
+  $("opList").previousElementSibling.style.display=list.length>(state.showN||15)?"block":"none";
+}
+function renderGoals(){
+  return `
+    <h1 class="h">Копилки и цели</h1><p class="sub">Создайте цель и пополняйте её по мере накопления</p>
+    <div class="grid2">
+      ${state.goals.map(g=>{const pct=Math.round(g.current/g.target*100);
+        return card(`<div class="row"><span style="font-weight:700">${esc(g.name)}</span><span class="chip">${pct}%</span></div>
+          <div class="muted" style="margin-top:4px">Цель · ${fmtMoney(g.target)} · до ${esc(g.deadline)}</div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="row mt10" style="font-size:14px"><span>${fmtMoney(g.current)}</span><span class="muted">осталось ${fmtMoney(g.target-g.current)}</span></div>
+          <div class="mt12 gap8"><input id="fund-${g.id}" type="text" inputmode="decimal" placeholder="Сумма" style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);flex:1">
+          <button class="btn btn-primary btn-sm" data-action="fundGoal" data-id="${g.id}" aria-label="Пополнить цель ${esc(g.name)}">${icon("plus")}<span>Пополнить</span></button></div>`)}).join("")}
+    </div>
+    <div class="mt24 card">
+      <h2 class="h" style="font-size:17px;margin-bottom:12px">Новая цель</h2>
+      <div class="field"><label>Название</label><input id="goalName" type="text" placeholder="Например, Первый взнос"></div>
+      <div class="field"><label>Целевая сумма, ₽</label><input id="goalTarget" type="text" inputmode="decimal"></div>
+      <div class="field"><label>Срок (дд.мм.гггг)</label><input id="goalDl" type="text" placeholder="01.06.2027"></div>
+      <button class="btn btn-ghost" data-action="addGoal">${icon("plus")}<span>Создать цель</span></button>
+      <div class="err" id="goalErr"></div>
+    </div>`;
+}
+function renderSettings(){
+  return `
+    <h1 class="h">Настройки</h1><p class="sub">Профиль, вид и данные</p>
+    <div class="card">
+      <div class="row" style="margin-bottom:16px"><div class="avatar">${icon("check").replace("24 24","18 18").slice(0,0)+initials(state.user.name)}</div><div><div style="font-weight:700">${esc(state.user.name)}</div><div class="muted" style="font-size:12.5px">Демо-пользователь</div></div></div>
+      <div class="field"><label>Имя</label><input id="setName" type="text" value="${esc(state.user.name)}"></div>
+      <button class="btn btn-ghost btn-sm" data-action="saveName">${icon("check")}<span>Сохранить имя</span></button>
+      <div class="err" id="nameErr"></div>
+    </div>
+    <div class="card mt16">
+      <div class="row"><span class="muted">Тема оформления</span><button class="toggle ${state.user.theme==="light"?"on":""}" data-action="theme" aria-label="Переключить тему"></button></div>
+      <div class="row mt14"><span class="muted">Валюта отображения</span><select data-action="setCurrency" style="padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);color:var(--text)"><option value="RUB" ${state.user.currency==="RUB"?"selected":""}>₽ — рубль</option></select></div>
+    </div>
+    <div class="card mt16">
+      <div class="row"><span class="muted" style="font-weight:600">Сбросить демо-данные к исходным</span><button class="btn btn-ghost btn-sm" data-action="reset" aria-label="Сбросить демо-данные">${icon("x")}<span>Сбросить</span></button></div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">Все счета, операции и цели вернутся к начальному состоянию. Текущие данные будут потеряны.</div>
+    </div>`;
+}
+
+/* ---------- Роутер ---------- */
+function render(){
+  if(state===null)return;                       // до гидратации не рендерим
+  document.documentElement.setAttribute("data-theme",state.user.theme);
+  renderShell();
+  let html="";
+  switch(route){
+    case "login":       html=renderLogin();break;
+    case "dashboard":   html=skeleton();requestAnimationFrame(()=>{/* контент подменяем ниже */});html=renderDash();break;
+    case "cards":       html=renderCards();break;
+    case "transfers":   html=renderTransfers();break;
+    case "payments":    html=renderPayments();break;
+    case "history":     html=renderHistory();requestAnimationFrame(renderHistoryList);break;
+    case "goals":       html=renderGoals();break;
+    case "settings":    html=renderSettings();break;
+    default: html=`<div class="center">Раздел не найден</div>`;
+  }
+  $("main").innerHTML=html;
+  if(route==="dashboard")requestAnimationFrame(()=>{}); // плавное появление через CSS transition body
+}
+function go(r){if(ROUTES.includes(r)||r==="login"){route=r;render();}}
+
+/* ---------- Делегирование событий ---------- */
+function onClick(e){
+  const b=e.target.closest("[data-action]");if(!b)return;
+  const a=b.dataset.action,id=b.dataset.id;
+  switch(a){
+    case "doLogin":doLogin();break;
+    case "logout":logout();break;
+    case "theme":toggleTheme();break;
+    case "doTransfer":doTransfer();break;
+    case "modeInternal":case "modePhone":setTransferMode(a);break;
+    case "payTmpl":confirmPay(id);break;
+    case "addTmpl":addTmpl();break;
+    case "addGoal":addGoal();break;
+    case "fundGoal":fundGoalClick(id);break;
+    case "freezeCard":freezeCard(id);break;
+    case "toggleCvv":toggleCvv(id);break;
+    case "showMore":state.showN=(state.showN||15)+15;renderHistoryList();break;
+    case "exportCsv":exportCsv();break;
+    case "saveName":saveName();break;
+    case "reset":confirmReset();break;
+    case "quickSend":go("transfers");break;
+    case "quickPay":go("payments");break;
+    case "quickTopup":toast("Пополнение — демо: выберите «Переводы»");go("transfers");break;
+  }
+}
+function setTransferMode(m){
+  const internal=m==="modeInternal";
+  $("trTo").style.display=internal?"block":"none";
+  $("trTo").previousElementSibling.style.display=internal?"block":"none";
+  $("trPhone")&&($("trPhone").style.display=internal?"none":"block");
+  if(!internal&&!$("trPhone")){const f=document.createElement("div");f.className="field";f.innerHTML=`<label>Номер телефона</label><input id="trPhone" type="text" placeholder="+7 900 000-00-00"></div>`;$("trTo").parentElement.insertBefore(f,$("trTo").nextSibling);}
+}
+function doTransfer(){
+  const from=$("trFrom").value,to=$("trTo").value,raw=$("trAmount").value,note=$("trNote").value.trim();
+  const amt=parseFloat(raw.replace(",","."));
+  const el=$("trErr");el.textContent="";
+  if(!from||!to)return el.textContent="Выберите оба счёта";
+  if(from===to)return el.textContent="Счета должны различаться";
+  if(isNaN(amt)||amt<=0)return el.textContent("Сумма должна быть числом больше 0");
+  // модалка подтверждения
+  openModal(modal("Подтверждение перевода",
+    `<p>Перевести <b>${fmtMoney(amt)}</b> с «${esc(state.accounts.find(x=>x.id===from).name)}» на «${esc(state.accounts.find(x=>x.id===to).name)}»?</p>${note?`<p class="muted" style="margin-top:6px">«${esc(note)}»</p>`: ""}`,
+    `${btn("Отмена",{action:"closeModal"})}${btn("Подтвердить",{primary:true,action:"confirmTransfer:"+from+":"+to+":"+amt+":"+note})}`));
+}
+function confirmPay(id){
+  const t=state.templates.find(x=>x.id===id);if(!t)return;
+  const acc=state.accounts.find(x=>x.id===t.account);
+  openModal(modal("Подтверждение платежа",
+    `<p>Оплатить <b>${esc(t.name)}</b> на сумму <b>${fmtMoney(t.amount)}</b> со счёта «${esc(acc.name)}»?</p>`,
+    `${btn("Отмена",{action:"closeModal"})}${btn("Оплатить",{primary:true,action:"doPay:"+id})}`));
+}
+function doLogin(){
+  const u=$("login-user").value.trim(),p=$("login-pass").value;
+  const el=$("login-err");
+  if(!u)return el.textContent="Введите логин";
+  if(p.length<4)return el.textContent="Пароль — минимум 4 символа";
+  state.user.name=u;localStorage.setItem("bank:session","1");go("dashboard");toast("Добро пожаловать, "+u);
+}
+function logout(){localStorage.removeItem("bank:session");go("login");toast("Вы вышли","err");}
+function toggleCvv(id){const c=state.cards.find(x=>x.id===id);if(!c)return;const box=$("cvvBox");box.textContent=box.textContent==="•••"?c.cvv:"•••";}
+function fundGoalClick(id){const inp=$("fund-"+id);const amt=parseFloat(inp.value.replace(",","."));if(isNaN(amt)||amt<=0){toast("Введите сумму больше 0","err");return;}fundGoal(id,amt,"main");inp.value="";}
+function addGoal(){const n=$("goalName").value.trim(),raw=$("goalTarget").value,dl=$("goalDl").value;if(!n||!raw){$("goalErr").textContent="Заполните название и сумму";return;}const target=parseFloat(raw.replace(",","."));if(isNaN(target)||target<=0){$("goalErr").textContent="Сумма — число больше 0";return;}createGoal({name:n,target,deadline:dl||"2027-12-31"});}
+function addTmpl(){const n=$("tmplName").value.trim(),type=$("tmplType").value,raw=$("tmplAmount").value,acc=$("tmplAcc").value;if(!n||!raw){$("tmplErr").textContent="Заполните название и сумму";return;}const amount=parseFloat(raw.replace(",","."));if(isNaN(amount)||amount<=0){$("tmplErr").textContent="Сумма — число больше 0";return;}addTemplate({name:n,type,amount,account:acc});$("tmplName").value="";$("tmplAmount").value="";}
+function saveName(){const n=$("setName").value.trim();if(!n){$("nameErr").textContent="Имя не может быть пустым";return;}renameUser(n);}
+function confirmReset(){openModal(modal("Сброс демо-данных","<p>Все счета, операции и цели вернутся к исходным. Текущие данные будут потеряны.</p>",`${btn("Отмена",{action:"closeModal"})}${btn("Сбросить",{primary:true,action:"doReset"})}`));}
+function exportCsv(){const rows=[["дата","счёт","название","сумма","категория"]];state.transactions.forEach(t=>rows.push([t.date,t.account,t.name,t.amount,t.cat]));const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\n");const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="history.csv";a.click();URL.revokeObjectURL(a.href);toast("CSV экспортирован");}
+function openModal(html){$("toasts").insertAdjacentHTML("afterend",html);}   // модалка живёт вне main
+function closeModal(){const m=document.getElementById("modal");if(m)m.remove();}
+
+/* ---------- Инициализация ---------- */
+function init(){
+  state=load();setBase();
+  const hash=location.hash.slice(2)||"dashboard";
+  route=(localStorage.getItem("bank:session")?hash:"login")||"login";
+  if(!ROUTES.includes(route)&&route!=="login")route="login";
+  render();
+  document.addEventListener("click",e=>{if(e.target.closest("[data-action]"))onClick(e);if(e.target.closest(".modal-backdrop")&&!e.target.closest(".modal"))closeModal();});
+  window.addEventListener("hashchange",()=>{if(localStorage.getItem("bank:session")){route=location.hash.slice(2)||"dashboard";if(!ROUTES.includes(route))route="dashboard";render();}});
+  if(!localStorage.getItem("bank:session"))history.replaceState(null,"","#/login");
+}
+init();
+</script>
+</body>
+</html>
