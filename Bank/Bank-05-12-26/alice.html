@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интернет-Банк</title>
+    <style>
+        /* Общий стиль */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f4f4f4;
+            color: #333;
+        }
+        /* Тёмная тема */
+        body.dark {
+            background: #222;
+            color: #fff;
+        }
+        /* Иконки */
+        .icon {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+            transition: fill 200ms;
+        }
+        /* Компоненты */
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            background: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        /* Адаптивность */
+        @media screen and (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .bottom-nav {
+                display: block;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Навигация -->
+        <nav>
+            <button onclick="toggleTheme()">🌖</button>
+            <a href="#/dashboard">🏠 Дашборд</a>
+            <a href="#/cards">💳 Счета и карты</a>
+            <a href="#/transfers">💸 Переводы</a>
+            <a href="#/payments">💹 Платежи</a>
+            <a href="#/history">📋 История</a>
+            <a href="#/goals">🎯 Цели</a>
+            <a href="#/settings">⚙ Настройки</a>
+        </nav>
+
+        <!-- Контент -->
+        <main>
+            <div class="card">
+                <h1>Добро пожаловать в Интернет-Банк</h1>
+                <p>Войдите в систему, чтобы начать работу.</p>
+                <form id="login">
+                    <input type="text" placeholder="Логин" required>
+                    <input type="password" placeholder="Пароль" required>
+                    <button type="button" onclick="login()">Войти</button>
+                </form>
+            </div>
+
+            <div class="card" id="dashboard">
+                <!-- Дашборд контент -->
+            </div>
+
+            <div class="card" id="cards">
+                <!-- Счета и карты контент -->
+            </div>
+
+            <div class="card" id="transfers">
+                <!-- Переводы контент -->
+            </div>
+
+            <div class="card" id="payments">
+                <!-- Платежи контент -->
+            </div>
+
+            <div class="card" id="history">
